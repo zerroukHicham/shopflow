@@ -1,0 +1,29 @@
+# Vérification automatique à chaque push (équivalent GitLab du workflow GitHub Actions).
+# Résultat : onglet Build > Pipelines du projet.
+image: maven:3.9-eclipse-temurin-21
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  # Testcontainers (TP7) a besoin d'un démon Docker : service docker:dind
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+
+cache:
+  paths:
+    - .m2/repository
+
+stages:
+  - verification
+
+build-et-tests:
+  stage: verification
+  services:
+    - docker:dind
+  script:
+    - ./scripts/verifier-tp.sh build
+
+avancement-des-tps:
+  stage: verification
+  script:
+    - ./scripts/verifier-tp.sh all
+    - for n in 1 2 3 4 5 6 7 8 9 10 11 12; do ./scripts/verifier-tp.sh $n || true; echo; done

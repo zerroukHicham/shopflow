@@ -1,0 +1,3 @@
+# Fins de ligne : les scripts bash doivent rester en LF, même sous Windows
+* text=auto
+*.sh text eol=lf

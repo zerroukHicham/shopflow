@@ -1,0 +1,73 @@
+{
+  "realm": "shopflow",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Client de la boutique" },
+      { "name": "ADMIN", "description": "Gestionnaire du catalogue" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "shopflow-gateway",
+      "name": "API Gateway (login navigateur)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "gateway-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:8080"],
+      "attributes": { "post.logout.redirect.uris": "http://localhost:8080/*" }
+    },
+    {
+      "clientId": "order-service",
+      "name": "order-service (appels service-to-service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "order-service-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "shopflow-cli",
+      "name": "Client de test (curl / Postman) - formation uniquement",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "firstName": "Alice",
+      "lastName": "Client",
+      "email": "alice@shopflow.ma",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "alice", "temporary": false }],
+      "realmRoles": ["USER"]
+    },
+    {
+      "username": "admin",
+      "firstName": "Admin",
+      "lastName": "Catalogue",
+      "email": "admin@shopflow.ma",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
+      "realmRoles": ["USER", "ADMIN"]
+    },
+    {
+      "username": "service-account-order-service",
+      "enabled": true,
+      "serviceAccountClientId": "order-service",
+      "realmRoles": ["USER"]
+    }
+  ]
+}

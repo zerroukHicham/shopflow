@@ -1,0 +1,88 @@
+### =========================================================
+### ShopFlow - requêtes de test (IntelliJ HTTP Client / VS Code REST Client)
+### =========================================================
+
+### --- JOUR 1 : appels directs aux services ---
+
+### Liste des produits
+GET http://localhost:8081/api/products
+
+### Un produit
+GET http://localhost:8081/api/products/LAPTOP-PRO-14
+
+### Produit inconnu -> 404 au format ProblemDetail (RFC 9457)
+GET http://localhost:8081/api/products/INCONNU
+
+### Création invalide -> 400 avec détail de validation
+POST http://localhost:8081/api/products
+Content-Type: application/json
+
+{ "sku": "bad sku", "name": "", "price": -5 }
+
+### Passer une commande (order-service appelle catalog-service)
+POST http://localhost:8082/api/orders
+Content-Type: application/json
+
+{ "productSku": "CASQUE-BT", "quantity": 2 }
+
+### Commande sur produit inconnu -> 422
+POST http://localhost:8082/api/orders
+Content-Type: application/json
+
+{ "productSku": "INCONNU", "quantity": 1 }
+
+### --- JOUR 2 : tout passe par la gateway (port 8080) ---
+
+GET http://localhost:8080/api/products
+
+###
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{ "productSku": "LAPTOP-PRO-14", "quantity": 1 }
+
+### --- JOUR 3 : saga (voir le statut évoluer PENDING -> CONFIRMED / REJECTED) ---
+
+### Stock suffisant -> CONFIRMED
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{ "productSku": "CASQUE-BT", "quantity": 1 }
+
+### Stock à 0 -> REJECTED (compensation)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{ "productSku": "CLAVIER-MECA", "quantity": 1 }
+
+### Message empoisonné (quantité 99) -> retries puis DLT dans inventory-service
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{ "productSku": "CASQUE-BT", "quantity": 99 }
+
+### Etat du stock
+GET http://localhost:8083/api/stocks
+
+### --- JOUR 4 : sécurité ---
+
+### 1) Obtenir un token pour alice (client de test, mot de passe = formation uniquement)
+# @name login
+POST http://localhost:8180/realms/shopflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=shopflow-cli&username=alice&password=alice
+
+### 2) Appeler l'API avec le token
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{ "productSku": "CASQUE-BT", "quantity": 1 }
+
+### 3) alice n'est pas ADMIN -> 403
+POST http://localhost:8080/api/products
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{ "sku": "SOURIS-01", "name": "Souris", "price": 199 }

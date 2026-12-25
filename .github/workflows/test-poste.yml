@@ -1,0 +1,24 @@
+# Teste la configuration Codespaces : construit le même conteneur que GitHub Codespaces
+# (.devcontainer), exécute la préparation, démarre l'infrastructure et vérifie le poste.
+# Automatique sur le dépôt de référence du formateur ; à la main ailleurs (Actions → Test du poste → Run workflow).
+name: Test du poste (Codespaces)
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  devcontainer:
+    if: github.repository == 'formation-microservices/shopflow-formation' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire le conteneur Codespaces et vérifier le poste
+        uses: devcontainers/ci@v0.3
+        with:
+          push: never
+          runCmd: ./scripts/verifier-poste.sh --up

@@ -1,0 +1,86 @@
+# =====================================================================
+#  ShopFlow - Infrastructure locale de la formation
+#  Lancer :   docker compose up -d
+#  Arrêter :  docker compose down        (ajouter -v pour tout remettre à zéro)
+#
+#  Les microservices Spring Boot tournent sur le poste (IntelliJ / mvn),
+#  seule l'infrastructure tourne dans Docker.
+# =====================================================================
+name: shopflow
+
+services:
+
+  # ---------- Base de données (une instance, une base PAR service) ----------
+  postgres:
+    image: postgres:17
+    container_name: shopflow-postgres
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow"]
+      interval: 5s
+      retries: 10
+
+  # ---------- Kafka en mode KRaft (sans ZooKeeper), 1 broker ----------
+  kafka:
+    image: apache/kafka:4.1.0
+    container_name: shopflow-kafka
+    ports:
+      - "9092:9092"          # accès depuis le poste (les microservices)
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,INTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+
+  # ---------- Interface web pour visualiser topics / messages / consumer groups ----------
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    container_name: shopflow-kafka-ui
+    depends_on: [kafka]
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: shopflow-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+  # ---------- Keycloak (serveur d'identité OAuth2 / OIDC) ----------
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    container_name: shopflow-keycloak
+    command: start-dev --import-realm --http-port=8180
+    ports:
+      - "8180:8180"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Codespaces : Keycloak est derrière un proxy HTTPS (URL *.app.github.dev)
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+
+  # ---------- Zipkin (traces distribuées) ----------
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: shopflow-zipkin
+    ports:
+      - "9411:9411"
+
+volumes:
+  pgdata:

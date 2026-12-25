@@ -1,0 +1,56 @@
+{
+  "name": "ShopFlow - Formation microservices",
+  "image": "mcr.microsoft.com/devcontainers/java:21-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "none", "installMaven": "true", "mavenVersion": "3.9.11" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false }
+  },
+
+  // Machine 4 cœurs / 16 Go minimum : Kafka + Keycloak + 6 services Spring
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
+
+  // Une seule fois, à la création : images Docker + dépendances Maven en cache
+  "onCreateCommand": "bash .devcontainer/preparer.sh",
+  // À chaque (re)démarrage du codespace, par exemple après la pause déjeuner : relance l'infrastructure
+  "postStartCommand": "bash .devcontainer/infra-up.sh",
+
+  "forwardPorts": [8080, 8081, 8082, 8083, 8761, 8090, 8180, 9411],
+  "portsAttributes": {
+    "8080": { "label": "api-gateway", "onAutoForward": "silent" },
+    "8081": { "label": "catalog-service", "onAutoForward": "silent" },
+    "8082": { "label": "order-service", "onAutoForward": "silent" },
+    "8083": { "label": "inventory-service", "onAutoForward": "silent" },
+    "8761": { "label": "eureka", "onAutoForward": "silent" },
+    "8090": { "label": "kafka-ui", "onAutoForward": "silent" },
+    "8180": { "label": "keycloak", "onAutoForward": "silent" },
+    "9411": { "label": "zipkin", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+
+  "remoteEnv": {
+    "MAVEN_OPTS": "-Xmx1g"
+  },
+
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["tps/README.md"]
+    },
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "vmware.vscode-boot-dev-pack",
+        "humao.rest-client",
+        "redhat.vscode-yaml",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "java.configuration.updateBuildConfiguration": "automatic",
+        "rest-client.previewResponseInUntitledDocument": true,
+        "java.jdt.ls.vmargs": "-XX:+UseParallelGC -Xmx1500m",
+        "spring-boot.ls.java.heap.max": "512m",
+        "files.exclude": { "**/target": true },
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}

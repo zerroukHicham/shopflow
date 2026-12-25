@@ -1,0 +1,9 @@
+target/
+*.iml
+.idea/
+.vscode/
+*.log
+.DS_Store
+
+# journaux des scripts de lancement
+logs/
